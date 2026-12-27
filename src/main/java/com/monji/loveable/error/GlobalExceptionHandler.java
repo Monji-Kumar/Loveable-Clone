@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -69,6 +70,12 @@ public class GlobalExceptionHandler {
         ).toList();
         ApiError apiError = new ApiError(HttpStatus.BAD_REQUEST, "Validation Failed",  errors);
         log.error(apiError.toString(), e);
+        return ResponseEntity.status(apiError.status()).body(apiError);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiError> handleMissingParam(MissingServletRequestParameterException e) {
+        ApiError apiError = new ApiError(HttpStatus.BAD_REQUEST, e.getParameterName() + " is required");
         return ResponseEntity.status(apiError.status()).body(apiError);
     }
 
