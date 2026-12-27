@@ -3,6 +3,8 @@ package com.monji.loveable.service.userservice;
 import com.monji.loveable.entity.user.User;
 import org.springframework.http.ResponseCookie;
 
+import java.time.Duration;
+
 public interface UserService {
     public boolean existsByUsername(String username);
     public boolean existsByEmail(String email);
@@ -14,7 +16,9 @@ public interface UserService {
 
     public User getCurrentLoggedInUser();
 
-    String getAccessToken(User user);
+    public String getAccessToken(User user);
 
-    ResponseCookie setRefreshToken(User user);
+    public ResponseCookie setRefreshToken(User user);
+
+    public ResponseCookie buildRefreshToken(String rawToken, Duration maxAge);
 }

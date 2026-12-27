@@ -5,12 +5,16 @@ import com.monji.loveable.entity.user.User;
 import com.monji.loveable.enums.UserRole;
 import com.monji.loveable.error.exceptions.ResourceAlreadyExistsException;
 import com.monji.loveable.error.exceptions.ResourceNotFoundException;
+import com.monji.loveable.service.refreshtoken.RefreshTokenService;
 import com.monji.loveable.service.userservice.UserService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.time.Duration;
 
 @Service
 @Slf4j
@@ -19,6 +23,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     public SignUpResponseDto signUp(SignUpRequestDto dto) {
@@ -77,10 +82,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public LoginResponseDto login(LoginRequestDto dto) {
-        if(!userService.existsByUsername(dto.getUsername()) && !userService.existsByEmail(dto.getUsername())) {
-            throw new ResourceNotFoundException("Username not found", null);
-        }
+    public AuthResult login(LoginRequestDto dto) {
         User user = userService.findByEmail(dto.getUsername());
         if(user == null) {
             user = userService.findByUsername(dto.getUsername());
@@ -90,8 +92,18 @@ public class AuthServiceImpl implements AuthService {
         if(user == null || !user.isEnabled() || !passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
             throw new BadCredentialsException("Invalid Credentials");
         }
-        String accessToken = userService.getAccessToken(user);
-        userService.setRefreshToken(user);
-        return new LoginResponseDto(accessToken);
+        return new AuthResult(userService.getAccessToken(user), userService.setRefreshToken(user));
+    }
+
+    @Override
+    public AuthResult refresh(String refreshToken) {
+        Rotation rotation = refreshTokenService.rotate(refreshToken);
+        return new AuthResult(userService.getAccessToken(rotation.user()), userService.buildRefreshToken(rotation.rawToken(), Duration.ofDays(7)));
+    }
+
+    @Override
+    public ResponseCookie logout(String refreshToken) {
+        refreshTokenService.revoke(refreshToken);
+        return userService.buildRefreshToken("", Duration.ZERO);
     }
 }

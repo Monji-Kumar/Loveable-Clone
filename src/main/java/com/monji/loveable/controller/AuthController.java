@@ -1,15 +1,11 @@
 package com.monji.loveable.controller;
 
-import com.monji.loveable.dto.LoginRequestDto;
-import com.monji.loveable.dto.SignUpRequestDto;
-import com.monji.loveable.dto.SignUpResponseDto;
+import com.monji.loveable.dto.*;
 import com.monji.loveable.service.authservice.AuthService;
 import jakarta.validation.Valid;
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpRequest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,6 +32,21 @@ public class AuthController {
 
     @PostMapping(value = "login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDto dto) {
-        return ResponseEntity.ok(authService.login(dto));
+        AuthResult result = authService.login(dto);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, result.refreshCookie().toString())
+                .body(new LoginResponseDto(result.accessToken()));
+    }
+
+    @PostMapping(value = "logout")
+    public ResponseEntity<?> logout(@CookieValue(name = "refresh_token", required = false) String refreshToken) {
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, authService.logout(refreshToken).toString()).body("Logged out successful");
+    }
+
+    @PostMapping(value = "refresh")
+    public ResponseEntity<?> refresh(@CookieValue(name = "refresh_token", required = false) String refreshToken) {
+        AuthResult result = authService.refresh(refreshToken);
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, result.refreshCookie().toString())
+                .body(new LoginResponseDto(result.accessToken()));
     }
 }

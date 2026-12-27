@@ -1,11 +1,14 @@
 package com.monji.loveable.service.refreshtoken;
 
+import com.monji.loveable.dto.Rotation;
 import com.monji.loveable.entity.user.RefreshToken;
 import com.monji.loveable.entity.user.User;
 import com.monji.loveable.repository.refreshtoken.RefreshTokenRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -46,5 +49,47 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is not available", e);
         }
+    }
+
+    @Override
+    @Transactional
+    public Rotation rotate(String rawToken) {
+        if(rawToken == null) {
+            throw new BadCredentialsException("Refresh token missing");
+        }
+        RefreshToken current = refreshTokenRepository.findByTokenHash(hash(rawToken))
+                .orElseThrow(() -> new BadCredentialsException("Invalid Refresh Token"));
+
+        if(current.getRevokedAt() != null || current.getExpiresAt().isBefore(Instant.now())) {
+            throw new BadCredentialsException("Refresh token expired or revoked");
+        }
+
+        User user = current.getUser();
+        if(!user.isEnabled()) {
+            throw new BadCredentialsException("User is disabled");
+        }
+
+        String rawTokenHash = create(user);
+        current.setRevokedAt(Instant.now());
+        current.setReplacedBy(refreshTokenRepository.findByTokenHash(hash(rawTokenHash)).orElseThrow(() -> new BadCredentialsException("Invalid Refresh Token")));
+
+        return new Rotation(user, rawTokenHash);
+    }
+
+    @Override
+    @Transactional
+    public void revoke(String rawToken) {
+        if(rawToken == null) {
+            return;
+        }
+
+        refreshTokenRepository.findByTokenHash(hash(rawToken))
+                .filter(token -> token.getRevokedAt() == null)
+                .ifPresent(token -> {
+                    token.setRevokedAt(Instant.now());
+                    User user = token.getUser();
+                    user.setTokenVersion(user.getTokenVersion() + 1);
+                    }
+                );
     }
 }

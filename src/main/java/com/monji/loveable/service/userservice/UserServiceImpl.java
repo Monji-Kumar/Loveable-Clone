@@ -1,7 +1,6 @@
 package com.monji.loveable.service.userservice;
 
 import com.monji.loveable.entity.user.User;
-import com.monji.loveable.repository.refreshtoken.RefreshTokenRepository;
 import com.monji.loveable.repository.user.UserRepository;
 import com.monji.loveable.service.refreshtoken.RefreshTokenService;
 import com.monji.loveable.util.AuthUtil;
@@ -11,7 +10,6 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.stereotype.Service;
 
-import java.net.http.HttpResponse;
 import java.time.Duration;
 
 @Service
@@ -75,15 +73,17 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public ResponseCookie setRefreshToken(User user) {
-        String rawRefreshToken = refreshTokenService.create(user);
+        return buildRefreshToken(refreshTokenService.create(user), Duration.ofDays(7));
+    }
 
-        return ResponseCookie.from("refresh_token", rawRefreshToken)
+    @Override
+    public ResponseCookie buildRefreshToken(String rawToken, Duration maxAge) {
+        return ResponseCookie.from("refresh_token", rawToken)
                 .httpOnly(true)
                 .secure(true)
                 .sameSite("Strict")
                 .path("/api/auth")
-                .maxAge(Duration.ofDays(7))
+                .maxAge(maxAge)
                 .build();
-
     }
 }
