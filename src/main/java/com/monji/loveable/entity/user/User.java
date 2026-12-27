@@ -36,7 +36,7 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String name;
 
-    @Column
+    @Column(nullable = false, unique = true)
     private String email;
 
     @Column
@@ -45,7 +45,7 @@ public class User implements UserDetails {
     @Column
     private String avatarUrl;
 
-    @Column(nullable = false)
+    @Column(unique = true)
     private String phoneNumber;
 
     @Column(name = "user_role", nullable = false)
@@ -61,13 +61,13 @@ public class User implements UserDetails {
     private String stripeCustomerId;
 
     @CreationTimestamp
-    private Instant createTime;
+    private Instant createdAt;
 
     @UpdateTimestamp
-    private Instant updateTime;
+    private Instant updatedAt;
 
     @Column
-    private Instant deleteTime; // always a soft delete
+    private Instant deletedAt; // always a soft delete
 
     @Override
     public @NonNull Collection<? extends GrantedAuthority> getAuthorities() {
@@ -81,6 +81,6 @@ public class User implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return deleteTime == null && isActive;
+        return deletedAt == null && isActive;
     }
 }
