@@ -12,6 +12,8 @@ target/
 .settings
 .springBeans
 .sts4-cache
+setenv.bat
+Claude outputs/
 
 ### IntelliJ IDEA ###
 .idea

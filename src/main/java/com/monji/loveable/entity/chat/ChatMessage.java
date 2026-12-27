@@ -43,5 +43,5 @@ public class ChatMessage {
     private Integer tokensUsed = 0;
 
     @CreationTimestamp
-    private Instant createTime;
+    private Instant createdAt;
 }
