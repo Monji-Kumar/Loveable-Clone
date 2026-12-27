@@ -26,10 +26,10 @@ public class OAuthAccount {
     private User user;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "auth_provider")
+    @Column(name = "auth_provider", nullable = false)
     private AuthProvider authProvider;
 
-    @Column(name = "provider_user_id")
+    @Column(name = "provider_user_id", nullable = false)
     private String providerUserId;
 
     @Column

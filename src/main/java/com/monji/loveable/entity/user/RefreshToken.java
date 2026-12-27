@@ -22,19 +22,20 @@ public class RefreshToken {
     @SequenceGenerator(name = "refresh_token_seq_gen", sequenceName = "refresh_token_seq", initialValue = 1, allocationSize = 1)
     private Long id;
 
-    @OneToOne
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(name = "token_hash", unique = true)
+    @Column(name = "token_hash", unique = true, nullable = false)
     private String tokenHash;
 
-    @Column
+    @Column(nullable = false)
     private Instant expiresAt;
 
     @Column
     private Instant revokedAt;
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "replaced_by_id")
     private RefreshToken replacedBy;
 

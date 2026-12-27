@@ -1,5 +1,6 @@
 package com.monji.loveable.entity.project;
 
+import com.monji.loveable.entity.user.User;
 import com.monji.loveable.enums.ProjectInviteStatus;
 import com.monji.loveable.enums.ProjectRole;
 import jakarta.persistence.*;
@@ -24,8 +25,8 @@ public class ProjectInvite {
     @SequenceGenerator(name = "project_invite_seq_gen", sequenceName = "project_invite_seq",  allocationSize = 1, initialValue = 1)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "project_id", nullable = false)
     private Project project;
 
     @Column(nullable = false)
@@ -36,6 +37,11 @@ public class ProjectInvite {
     @Builder.Default
     private ProjectRole role = ProjectRole.VIEWER;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "invited_by", nullable = false)
+    private User invitedBy;
+
+    @Column(nullable = false, unique = true)
     private String tokenHash;
 
     @Enumerated(EnumType.STRING)
@@ -46,6 +52,8 @@ public class ProjectInvite {
     @CreationTimestamp
     private Instant createdAt;
 
-    @Column
+    @Column(nullable = false)
     private Instant expiresAt;
+
+    private Instant acceptedAt;
 }
