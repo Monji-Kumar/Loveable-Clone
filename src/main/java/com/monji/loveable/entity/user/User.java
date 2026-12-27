@@ -69,6 +69,10 @@ public class User implements UserDetails {
     @Column
     private Instant deletedAt; // always a soft delete
 
+    @Column(nullable = false)
+    @Builder.Default
+    private Long tokenVersion = 0L;
+
     @Override
     public @NonNull Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
