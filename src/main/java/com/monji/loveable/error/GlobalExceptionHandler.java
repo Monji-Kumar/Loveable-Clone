@@ -1,6 +1,7 @@
 package com.monji.loveable.error;
 
 import com.monji.loveable.error.exceptions.BadRequestException;
+import com.monji.loveable.error.exceptions.ResourceAlreadyExistsException;
 import com.monji.loveable.error.exceptions.ResourceNotFoundException;
 import io.jsonwebtoken.JwtException;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> handleResourceNotFoundException(ResourceNotFoundException e) {
         ApiError apiError = new ApiError(HttpStatus.NOT_FOUND, e.getResourceName() + (!e.getResourceId().isEmpty() ? (" with id - " + e.getResourceId()) : "") +" Not Found");
+        log.error(apiError.toString(), e);
+        return ResponseEntity.status(apiError.status()).body(apiError);
+    }
+
+    @ExceptionHandler(ResourceAlreadyExistsException.class)
+    public ResponseEntity<ApiError> ResourceAlreadyExistsException(ResourceAlreadyExistsException e) {
+        ApiError apiError = new ApiError(HttpStatus.BAD_REQUEST, e.getMessage());
         log.error(apiError.toString(), e);
         return ResponseEntity.status(apiError.status()).body(apiError);
     }
