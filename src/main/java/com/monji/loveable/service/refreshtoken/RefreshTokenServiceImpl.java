@@ -54,10 +54,10 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     @Override
     @Transactional
     public Rotation rotate(String rawToken) {
-        if(rawToken == null) {
+        if(rawToken == null ||  rawToken.isBlank()) {
             throw new BadCredentialsException("Refresh token missing");
         }
-        RefreshToken current = refreshTokenRepository.findByTokenHash(hash(rawToken))
+        RefreshToken current = refreshTokenRepository.findByTokenHashForUpdate(hash(rawToken))
                 .orElseThrow(() -> new BadCredentialsException("Invalid Refresh Token"));
 
         if(current.getRevokedAt() != null || current.getExpiresAt().isBefore(Instant.now())) {
@@ -70,8 +70,11 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         }
 
         String rawTokenHash = create(user);
+        RefreshToken replacement = refreshTokenRepository.findByTokenHash(hash(rawToken))
+                .orElseThrow(() -> new IllegalStateException("Replacement refresh token was not persisted"));
+
         current.setRevokedAt(Instant.now());
-        current.setReplacedBy(refreshTokenRepository.findByTokenHash(hash(rawTokenHash)).orElseThrow(() -> new BadCredentialsException("Invalid Refresh Token")));
+        current.setReplacedBy(replacement);
 
         return new Rotation(user, rawTokenHash);
     }
@@ -83,7 +86,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
             return;
         }
 
-        refreshTokenRepository.findByTokenHash(hash(rawToken))
+        refreshTokenRepository.findByTokenHashForUpdate(hash(rawToken))
                 .filter(token -> token.getRevokedAt() == null)
                 .ifPresent(token -> {
                     token.setRevokedAt(Instant.now());
