@@ -31,7 +31,7 @@ public class AuthServiceImpl implements AuthService {
         if(userService.existsByUsername(dto.getUsername())) {
             throw new ResourceAlreadyExistsException("Username is already in use");
         }
-        if(userService.existsByEmail(dto.getEmail())) {
+        if(userService.existsByEmail(dto.getEmail().toLowerCase())) {
             throw new ResourceAlreadyExistsException("Email is already in use");
         }
         if(userService.existsByPhone(dto.getPhoneNumber())) {
@@ -40,7 +40,7 @@ public class AuthServiceImpl implements AuthService {
 
         User user = User.builder()
                 .username(dto.getUsername())
-                .email(dto.getEmail())
+                .email(dto.getEmail().toLowerCase())
                 .phoneNumber(dto.getPhoneNumber())
                 .name(dto.getName())
                 .passwordHash(passwordEncoder.encode(dto.getPassword()))
@@ -83,7 +83,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResult login(LoginRequestDto dto) {
-        User user = userService.findByEmail(dto.getUsername());
+        User user = userService.findByEmail(dto.getUsername().toLowerCase());
         if(user == null) {
             user = userService.findByUsername(dto.getUsername());
 

@@ -1,23 +1,35 @@
 package com.monji.loveable.service.projectservice;
 
+import com.monji.loveable.dto.event.InviteCreateEvent;
 import com.monji.loveable.dto.project.ProjectRequestDto;
 import com.monji.loveable.dto.project.ProjectResponseDto;
+import com.monji.loveable.dto.projectinvite.InvitePreviewDto;
+import com.monji.loveable.dto.projectinvite.InviteRequestDto;
 import com.monji.loveable.entity.project.Project;
+import com.monji.loveable.entity.project.ProjectInvite;
 import com.monji.loveable.entity.project.ProjectMember;
 import com.monji.loveable.entity.user.User;
+import com.monji.loveable.enums.ProjectInviteStatus;
 import com.monji.loveable.enums.ProjectRole;
+import com.monji.loveable.error.exceptions.BadRequestException;
+import com.monji.loveable.error.exceptions.ResourceAlreadyExistsException;
 import com.monji.loveable.error.exceptions.ResourceNotFoundException;
 import com.monji.loveable.repository.project.ProjectRepository;
+import com.monji.loveable.repository.projectinvite.ProjectInviteRepository;
 import com.monji.loveable.repository.projectmember.ProjectMemberRepository;
+import com.monji.loveable.service.refreshtoken.RefreshTokenService;
 import com.monji.loveable.service.userservice.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -27,6 +39,9 @@ public class ProjectServiceImpl implements ProjectService {
     private final UserService userService;
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final ProjectInviteRepository projectInviteRepository;
+    private final RefreshTokenService refreshTokenService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional(readOnly = true)
@@ -98,5 +113,90 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         member.getProject().setDeletedAt(Instant.now());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public String inviteMember(Long projectId, InviteRequestDto dto) {
+        ProjectMember me = requireMember(projectId);
+        if(me.getRole() != ProjectRole.OWNER) {
+            throw new AccessDeniedException("Only Owners can invite a project");
+        }
+        if(dto.role() == ProjectRole.OWNER){
+            throw new AccessDeniedException("Cannot invite another owner in the project");
+        }
+
+        String email = dto.email().toLowerCase();
+
+        User invitee = userService.findByEmail(email);
+        if(invitee != null && projectMemberRepository.findByProjectIdAndUserId(projectId, invitee.getId()).isPresent()) {
+            throw new ResourceAlreadyExistsException("Already a member");
+        }
+
+        projectInviteRepository.findByProjectIdAndEmailAndStatus(projectId, email, ProjectInviteStatus.PENDING)
+                .ifPresent(oldInvite -> {
+                    if(oldInvite.getExpiresAt().isAfter(Instant.now())){
+                        throw new ResourceAlreadyExistsException("Invite Already pending");
+                    }
+                    oldInvite.setStatus(ProjectInviteStatus.EXPIRED);
+                    projectInviteRepository.saveAndFlush(oldInvite);
+                });
+
+        String token = UUID.randomUUID().toString();
+        projectInviteRepository.save(ProjectInvite.builder()
+                        .project(me.getProject())
+                        .email(email)
+                        .role(dto.role())
+                        .invitedBy(me.getUser())
+                        .tokenHash(refreshTokenService.hash(token))
+                        .expiresAt(Instant.now().plus(Duration.ofDays(7)))
+                .build());
+
+        eventPublisher.publishEvent(new InviteCreateEvent(email, me.getProject().getName(), me.getUser().getName(), token));
+        return token;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void acceptInvite(String token) {
+        User user = userService.getCurrentLoggedInUser();
+        ProjectInvite invite = requireInvite(token, user);
+
+        projectMemberRepository.save(ProjectMember.builder()
+                        .user(user)
+                        .project(invite.getProject())
+                        .invitedBy(invite.getInvitedBy())
+                        .role(invite.getRole())
+                        .joinedAt(Instant.now())
+                .build());
+
+        invite.setStatus(ProjectInviteStatus.ACCEPTED);
+        invite.setAcceptedAt(Instant.now());
+        projectInviteRepository.save(invite);
+    }
+
+    private ProjectInvite requireInvite(String token, User user) {
+        return projectInviteRepository.findByTokenHash(refreshTokenService.hash(token))
+                .filter(i -> i.getStatus() == ProjectInviteStatus.PENDING)
+                .filter(i -> i.getExpiresAt().isAfter(Instant.now()))
+                .filter(i -> i.getProject().getDeletedAt() == null)
+                .filter(i -> i.getEmail().equalsIgnoreCase(user.getEmail()))
+                .orElseThrow(() -> new BadRequestException("Invalid or expired invite"));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public InvitePreviewDto previewInvite(String token) {
+        ProjectInvite invite = requireInvite(token, userService.getCurrentLoggedInUser());
+        return new InvitePreviewDto(invite.getProject().getName(), invite.getInvitedBy().getName(), invite.getRole(), invite.getExpiresAt());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void declineInvite(String token) {
+        ProjectInvite invite =  requireInvite(token, userService.getCurrentLoggedInUser());
+        invite.setStatus(ProjectInviteStatus.DECLINED);
+        invite.setExpiresAt(Instant.now());
+        projectInviteRepository.save(invite);
     }
 }
