@@ -1,6 +1,7 @@
 package com.monji.loveable.service.authservice;
 
-import com.monji.loveable.dto.*;
+import com.monji.loveable.dto.auth.*;
+import com.monji.loveable.dto.user.UserDto;
 import com.monji.loveable.entity.user.User;
 import com.monji.loveable.enums.UserRole;
 import com.monji.loveable.error.exceptions.ResourceAlreadyExistsException;

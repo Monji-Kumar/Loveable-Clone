@@ -1,4 +1,4 @@
-package com.monji.loveable.dto;
+package com.monji.loveable.dto.user;
 
 import com.monji.loveable.entity.user.User;
 import com.monji.loveable.enums.UserRole;

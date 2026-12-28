@@ -1,4 +1,4 @@
-package com.monji.loveable.dto;
+package com.monji.loveable.dto.auth;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

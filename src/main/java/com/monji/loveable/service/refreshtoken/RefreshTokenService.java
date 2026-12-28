@@ -1,6 +1,6 @@
 package com.monji.loveable.service.refreshtoken;
 
-import com.monji.loveable.dto.Rotation;
+import com.monji.loveable.dto.auth.Rotation;
 import com.monji.loveable.entity.user.User;
 
 public interface RefreshTokenService {
