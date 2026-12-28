@@ -5,6 +5,7 @@ import com.monji.loveable.dto.project.ProjectRequestDto;
 import com.monji.loveable.dto.project.ProjectResponseDto;
 import com.monji.loveable.dto.projectinvite.InvitePreviewDto;
 import com.monji.loveable.dto.projectinvite.InviteRequestDto;
+import com.monji.loveable.dto.projectmember.MemberResponseDto;
 import com.monji.loveable.entity.project.Project;
 import com.monji.loveable.entity.project.ProjectInvite;
 import com.monji.loveable.entity.project.ProjectMember;
@@ -198,5 +199,50 @@ public class ProjectServiceImpl implements ProjectService {
         invite.setStatus(ProjectInviteStatus.DECLINED);
         invite.setExpiresAt(Instant.now());
         projectInviteRepository.save(invite);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<MemberResponseDto> getMembers(Long projectId) {
+        requireMember(projectId);
+        return projectMemberRepository.findByProjectId(projectId).stream()
+                .map(MemberResponseDto::from)
+                .toList();
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void updateRole(Long projectId, Long userId, ProjectRole role) {
+        if(requireMember(projectId).getRole() != ProjectRole.OWNER){
+            throw new AccessDeniedException("Only Owners can change role");
+        }
+        ProjectMember target = findMember(projectId, userId);
+        if(target.getRole() == ProjectRole.OWNER || role == ProjectRole.OWNER){
+            throw new AccessDeniedException("Project Ownership cannot change here");
+        }
+        target.setRole(role);
+        projectMemberRepository.save(target);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void removeMember(Long projectId, Long userId) {
+        ProjectMember me = requireMember(projectId);
+        boolean leaving = me.getUser().getId().equals(userId);
+        if(!leaving && me.getRole() != ProjectRole.OWNER){
+            throw new AccessDeniedException("Only Owners can remove members");
+        }
+
+        ProjectMember target = findMember(projectId, userId);
+        if(target.getRole() == ProjectRole.OWNER){
+            throw new AccessDeniedException("The owner cannot be removed");
+        }
+
+        projectMemberRepository.delete(target);
+    }
+
+    private ProjectMember findMember(Long projectId, Long userId) {
+        return projectMemberRepository.findByProjectIdAndUserId(projectId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Member", userId.toString()));
     }
 }

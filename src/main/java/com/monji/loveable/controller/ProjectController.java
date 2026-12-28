@@ -4,6 +4,7 @@ import com.monji.loveable.dto.project.ProjectRequestDto;
 import com.monji.loveable.dto.project.ProjectResponseDto;
 import com.monji.loveable.dto.projectinvite.AcceptInviteDto;
 import com.monji.loveable.dto.projectinvite.InviteRequestDto;
+import com.monji.loveable.enums.ProjectRole;
 import com.monji.loveable.service.projectservice.ProjectService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -72,5 +73,22 @@ public class ProjectController {
     public ResponseEntity<?> declineInvite(@Valid @RequestBody AcceptInviteDto acceptInviteDto) {
         projectService.declineInvite(acceptInviteDto.token());
         return ResponseEntity.ok().body("Invite declined Successfully");
+    }
+
+    @GetMapping(value = "members")
+    public ResponseEntity<?> getMembers(@RequestParam Long projectId) {
+        return ResponseEntity.ok(projectService.getMembers(projectId));
+    }
+
+    @PutMapping("update-role")
+    public ResponseEntity<?> updateRole(@RequestParam Long projectId, @RequestParam Long userId, @RequestParam ProjectRole projectRole) {
+        projectService.updateRole(projectId, userId, projectRole);
+        return ResponseEntity.ok().body("Role updated successfully");
+    }
+
+    @DeleteMapping("remove-member")
+    public ResponseEntity<?> removeMember(@RequestParam Long projectId, @RequestParam Long userId) {
+        projectService.removeMember(projectId, userId);
+        return ResponseEntity.ok().body("Member removed successfully");
     }
 }

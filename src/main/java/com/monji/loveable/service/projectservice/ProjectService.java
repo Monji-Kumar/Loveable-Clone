@@ -4,6 +4,8 @@ import com.monji.loveable.dto.project.ProjectRequestDto;
 import com.monji.loveable.dto.project.ProjectResponseDto;
 import com.monji.loveable.dto.projectinvite.InvitePreviewDto;
 import com.monji.loveable.dto.projectinvite.InviteRequestDto;
+import com.monji.loveable.dto.projectmember.MemberResponseDto;
+import com.monji.loveable.enums.ProjectRole;
 import jakarta.validation.Valid;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,4 +33,13 @@ public interface ProjectService {
 
     @Transactional(rollbackFor = Exception.class)
     void declineInvite(String token);
+
+    @Transactional(readOnly = true)
+    List<MemberResponseDto> getMembers(Long projectId);
+
+    @Transactional(rollbackFor = Exception.class)
+    void updateRole(Long projectId, Long userId, ProjectRole role);
+
+    @Transactional(rollbackFor = Exception.class)
+    void removeMember(Long projectId, Long userId);
 }
