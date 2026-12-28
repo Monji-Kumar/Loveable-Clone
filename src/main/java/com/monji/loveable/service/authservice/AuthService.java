@@ -1,6 +1,10 @@
 package com.monji.loveable.service.authservice;
 
-import com.monji.loveable.dto.*;
+import com.monji.loveable.dto.auth.AuthResult;
+import com.monji.loveable.dto.auth.LoginRequestDto;
+import com.monji.loveable.dto.auth.SignUpRequestDto;
+import com.monji.loveable.dto.auth.SignUpResponseDto;
+import com.monji.loveable.dto.user.UserDto;
 import org.springframework.http.ResponseCookie;
 
 public interface AuthService {

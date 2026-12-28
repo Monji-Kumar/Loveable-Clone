@@ -1,4 +1,4 @@
-package com.monji.loveable.dto;
+package com.monji.loveable.dto.auth;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class LoginResponseDto {
-    private String accessToken;
+public class LoginRequestDto {
+    private String username;
+    private String password;
 }

@@ -1,4 +1,4 @@
-package com.monji.loveable.dto;
+package com.monji.loveable.dto.auth;
 
 import com.monji.loveable.entity.user.User;
 

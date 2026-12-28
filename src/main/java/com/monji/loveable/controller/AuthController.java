@@ -1,6 +1,6 @@
 package com.monji.loveable.controller;
 
-import com.monji.loveable.dto.*;
+import com.monji.loveable.dto.auth.*;
 import com.monji.loveable.service.authservice.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -8,8 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.net.http.HttpResponse;
 
 @RestController
 @RequestMapping(value = "/api/auth")
