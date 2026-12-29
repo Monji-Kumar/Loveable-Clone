@@ -7,3 +7,16 @@ services:
       - 'POSTGRES_USER=myuser'
     ports:
       - '5432'
+  seaweedfs:
+    image: chrislusf/seaweedfs
+    command: server -s3 -dir=/data
+    environment:
+      AWS_ACCESS_KEY_ID: loveable
+      AWS_SECRET_ACCESS_KEY: loveable-secret
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweed-data:/data
+
+volumes:
+  seaweed-data:
