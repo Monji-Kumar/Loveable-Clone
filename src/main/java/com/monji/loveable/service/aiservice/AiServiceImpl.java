@@ -3,6 +3,7 @@ package com.monji.loveable.service.aiservice;
 import com.monji.loveable.dto.ai.AiReply;
 import com.monji.loveable.entity.chat.ChatMessage;
 import com.monji.loveable.enums.ChatMessageRole;
+import com.monji.loveable.util.PromptUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -19,9 +20,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AiServiceImpl implements AiService {
 
-    private static final String SYSTEM_PROMPT =
-            "You are a coding assistant that helps users build web applications. Be concise.";
-
     private final ChatClient chatClient;
     @Override
     public AiReply reply(List<ChatMessage> history) {
@@ -30,7 +28,7 @@ public class AiServiceImpl implements AiService {
                 : new AssistantMessage(m.getContent())).toList();
 
         ChatResponse chatResponse = chatClient.prompt()
-                .system(SYSTEM_PROMPT)
+                .system(PromptUtil.CODE_GENERATION_SYSTEM_PROMPT)
                 .messages(messages)
                 .call().chatResponse();
 

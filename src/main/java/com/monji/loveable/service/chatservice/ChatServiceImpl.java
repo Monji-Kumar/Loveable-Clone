@@ -1,5 +1,6 @@
 package com.monji.loveable.service.chatservice;
 
+import com.monji.loveable.dto.ai.AiReply;
 import com.monji.loveable.dto.chat.MessageResponseDto;
 import com.monji.loveable.dto.chat.SessionResponseDto;
 import com.monji.loveable.entity.chat.ChatMessage;
@@ -9,12 +10,14 @@ import com.monji.loveable.enums.ChatMessageRole;
 import com.monji.loveable.error.exceptions.ResourceNotFoundException;
 import com.monji.loveable.repository.chat.ChatMessageRepository;
 import com.monji.loveable.repository.chat.ChatSessionRepository;
+import com.monji.loveable.service.aiservice.AiService;
 import com.monji.loveable.service.projectservice.ProjectAccessService;
 import com.monji.loveable.service.userservice.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.List;
@@ -28,6 +31,8 @@ public class ChatServiceImpl implements ChatService {
     private final UserService userService;
     private final ChatSessionRepository chatSessionRepository;
     private final ChatMessageRepository chatMessageRepository;
+    private final AiService aiService;
+    private final TransactionTemplate transactionTemplate;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -51,18 +56,29 @@ public class ChatServiceImpl implements ChatService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public MessageResponseDto send(Long sessionId, String content) {
-        ChatSession chatSession = requireSession(sessionId);
-        projectAccessService.requireEditor(chatSession.getProject().getId());
+        List<ChatMessage> history = transactionTemplate.execute(status -> {
+            ChatSession chatSession = requireSession(sessionId);
+            projectAccessService.requireEditor(chatSession.getProject().getId());
+            chatMessageRepository.saveAndFlush(ChatMessage.builder()
+                            .chatSession(chatSession)
+                            .content(content)
+                            .role(ChatMessageRole.USER)
+                    .build());
+            chatSession.setUpdatedAt(Instant.now());
+            List<ChatMessage> all = chatMessageRepository.findByChatSessionIdOrderByIdAsc(chatSession.getId());
+            return all.subList(Math.max(0, all.size() - 20), all.size());
+        });
 
-        ChatMessage chatMessage = chatMessageRepository.saveAndFlush(ChatMessage.builder()
-                .chatSession(chatSession)
-                .role(ChatMessageRole.USER)
-                .content(content)
-                .build());
-        chatSession.setUpdatedAt(Instant.now());
-        return MessageResponseDto.from(chatMessage);
+        AiReply reply = aiService.reply(history);
+
+        return transactionTemplate.execute(status -> MessageResponseDto.from(
+            chatMessageRepository.saveAndFlush(ChatMessage.builder()
+                            .chatSession(chatSessionRepository.getReferenceById(sessionId))
+                            .role(ChatMessageRole.ASSISTANT)
+                            .content(reply.content())
+                            .tokensUsed(reply.tokens())
+                    .build())));
     }
 
     @Override
