@@ -84,7 +84,7 @@ public class ChatServiceImpl implements ChatService {
             return new SendContext(projectId, all.subList(Math.max(0, all.size() - 20), all.size()));
         });
 
-        AiReply reply = aiService.reply(context.history());
+        AiReply reply = aiService.reply(context.projectId(), context.history());
 
         List<AiChatEvent> events = aiResponseParser.parse(reply.content()).stream()
                 .map(event -> saveIfFile(context.projectId(), event))
