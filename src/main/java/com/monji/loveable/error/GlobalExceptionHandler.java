@@ -1,6 +1,7 @@
 package com.monji.loveable.error;
 
 import com.monji.loveable.error.exceptions.BadRequestException;
+import com.monji.loveable.error.exceptions.DailyLimitExceedException;
 import com.monji.loveable.error.exceptions.ResourceAlreadyExistsException;
 import com.monji.loveable.error.exceptions.ResourceNotFoundException;
 import io.jsonwebtoken.JwtException;
@@ -76,6 +77,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ApiError> handleMissingParam(MissingServletRequestParameterException e) {
         ApiError apiError = new ApiError(HttpStatus.BAD_REQUEST, e.getParameterName() + " is required");
+        return ResponseEntity.status(apiError.status()).body(apiError);
+    }
+
+    @ExceptionHandler(DailyLimitExceedException.class)
+    public ResponseEntity<ApiError> handleDailyLimitExceedException(DailyLimitExceedException e) {
+        ApiError apiError = new ApiError(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+        log.warn(apiError.toString());
         return ResponseEntity.status(apiError.status()).body(apiError);
     }
 
