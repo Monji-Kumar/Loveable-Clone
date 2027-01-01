@@ -12,11 +12,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 @Service
 @Slf4j
@@ -77,6 +82,21 @@ public class ProjectFileServiceImpl implements ProjectFileService {
         ProjectFile file = requireFile(projectId, path);
         projectFileRepository.delete(file);
         fileStorageService.delete(file.getS3Key());
+    }
+
+    @Override
+    public byte[] zip(long projectId) {
+        var bytes = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(bytes)) {
+            for (var file : list(projectId)) {
+                zip.putNextEntry(new ZipEntry(file.path()));
+                zip.write(read(projectId, file.path()).content().getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return bytes.toByteArray();
     }
 
     private ProjectFile requireFile(Long projectId, String path) {
