@@ -10,4 +10,5 @@ public interface ProjectFileService {
     List<FileResponseDto> list(Long projectId);
     FileContentDto read(Long projectId, String path);
     void delete(Long projectId, String path);
+    byte[] zip(long projectId);
 }
