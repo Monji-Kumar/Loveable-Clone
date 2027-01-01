@@ -71,6 +71,13 @@ public class PreviewServiceImpl implements PreviewService {
         docker(false, "rm", "-f", "-v", CONTAINER);
     }
 
+    @Override
+    public void sync(Long projectId) {
+        if(Files.isDirectory(dir(projectId))) {
+            copyFiles(projectId);
+        }
+    }
+
     private Path dir(Long projectId) {
         return Path.of(System.getProperty("java.io.tmpdir"), "loveable-preview", projectId.toString())
                 .toAbsolutePath().normalize();

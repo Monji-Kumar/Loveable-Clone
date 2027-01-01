@@ -18,6 +18,7 @@ import com.monji.loveable.repository.chat.ChatSessionRepository;
 import com.monji.loveable.repository.chatevent.ChatEventRepository;
 import com.monji.loveable.service.aiservice.AiService;
 import com.monji.loveable.service.filestorageservice.ProjectFileService;
+import com.monji.loveable.service.previewservice.PreviewService;
 import com.monji.loveable.service.projectservice.ProjectAccessService;
 import com.monji.loveable.service.userservice.UserService;
 import com.monji.loveable.tools.AiResponseParser;
@@ -53,6 +54,7 @@ public class ChatServiceImpl implements ChatService {
     private final AiResponseParser aiResponseParser;
     private final ProjectFileService projectFileService;
     private final ChatEventRepository chatEventRepository;
+    private final PreviewService previewService;
 
     @Value("${app.chat.daily-limit:20}")
     private int dailyLimit;
@@ -153,6 +155,14 @@ public class ChatServiceImpl implements ChatService {
         List<AiChatEvent> events = aiResponseParser.parse(reply.content()).stream()
                 .map(event -> saveIfFile(context.projectId(), event))
                 .toList();
+
+        if(events.stream().anyMatch(e -> e.type() == ChatEventType.FILE_EDIT)) {
+            try {
+                previewService.sync(context.projectId());
+            } catch (Exception e) {
+                log.warn("Could not update preview for project {}", context.projectId(), e);
+            }
+        }
 
         return transactionTemplate.execute(status -> {
             ChatMessage message = chatMessageRepository.saveAndFlush(ChatMessage.builder()
