@@ -55,7 +55,8 @@ public class ProjectController {
 
     @PostMapping(value = "invite-member")
     public ResponseEntity<?> invite(@RequestParam Long projectId, @Valid @RequestBody InviteRequestDto inviteRequestDto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(projectService.inviteMember(projectId, inviteRequestDto));
+        projectService.inviteMember(projectId, inviteRequestDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body("Invite Sent successfully");
     }
 
     @PostMapping(value = "accept-invite")

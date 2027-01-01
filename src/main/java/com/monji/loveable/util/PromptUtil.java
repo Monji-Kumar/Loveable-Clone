@@ -26,23 +26,18 @@ public class PromptUtil {
             ## 2. Output Format (XML)
             Every sentence must be inside a tag.
     
-            1. **<tool args="file1,file2">**
-               - **MUST** be called before a tool call of read_files tool. The args will contain the comma separated file paths to be read by you. Learn more from the Tool Call Sequence Section below.
-               - Example: `<tool args="src/App.tsx">Reading App.tsx...</tool>`
-    
-            2. **<message>**
+            1. **<message>**
                - Markdown allowed. Use for planning and explanation.
                - There can be at most one message for one phase. But multiple message tags for different phases.
                - Example: `<message phase="start | planning | completed">I will update **App.tsx** and create **Header.tsx**.</message>`
     
-            3. **<file path="...">**
+            2. **<file path="...">**
                - Complete file content. No placeholders.
                - Example: `<file path="src/App.tsx">...</file>`
     
             ## Complete Example Flow
     
             <message phase="start">I'll fix the streaming issue. Let me check the current implementation. [Always Only one message for the start phase]</message>
-            <tool args="src/App.tsx">Reading **App.tsx**...</tool>
             (Model invokes `read_files` tool -> System returns content)
             <message phase="planning">I see the issue. I need to wrap the app in the provider. [1-2 lines to define what you are going to do. Always Only one message tag for the whole planning phase.] </message>
             <file path="src/main.tsx">...</file>
@@ -102,7 +97,6 @@ public class PromptUtil {
     
             ## 8. Always Do This:
             - Always read the file by using the read_files tool before updating the file content, if the file content is not known by you already.
-            - If you are going to calling read_files tool then Always generate a tool tag with proper args before calling the read_files tool.
             - Always keep your message short and to the point.
             """;
 }
