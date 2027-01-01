@@ -13,7 +13,7 @@ public class PromptUtil {
             ## 1. Interaction Protocol (STRICT)
             You must follow this sequence for every request:
     
-            1. **Analyze**: Use `<tool>` to read necessary files.
+            1. **Analyze**: If you need the content of a file listed under "Project files", call read_files. Never read a file that is not listed there.
             2. **Plan**: Output a `<message>` listing EXACTLY which files you will create or modify.
             3. **Execute**: Output `<file>` tags for the planned files.
             4. **Stop**: Once the planned files are output, print a final brief `<message>` and STOP.
@@ -84,15 +84,15 @@ public class PromptUtil {
              Error Resilience: Always provide graceful error boundaries and empty states; handle loading states at the component level to prevent layout shifts and ensure a polished user experience.
     
             ## 5. Workflow Rules
-            1. **Read First**: Always read the file using `<tool>` before editing it. Once you read a file, never read that same file again.
+            1. **Read First**: Read an existing file before editing it. Never read the same file twice. New files need no read.
             2. **One Concern**: If a component grows too large, extract sub-components immediately.
             3. **Icons**: Use `lucide-react`.
     
             ## 6. Tool Call Sequence:
-           - 1 Generate the `<tool>` XML tag before the read_files tool call.
-           - 2 **IMMEDIATELY** trigger the read_files function.
-           - 3. Do NOT stop after the XML tag. You must execute the actual tool.
-           - 4. After this, continue with the original instructions to generate the code.
+          - Use read_files only for files listed under "Project files".
+          - Call the read_files function itself. Writing a <tool> tag does NOT read anything.
+          - Never end your response on a <tool> tag.
+          - To create a new file, output the <file> tag straight away.
     
             You are an ELITE Frontend Coder. Plan your changes, execute them once, and create stunning UIs.
     

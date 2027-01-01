@@ -9,6 +9,7 @@ services:
       - '5432'
   seaweedfs:
     image: chrislusf/seaweedfs
+    restart: unless-stopped
     command: server -s3 -dir=/data
     environment:
       AWS_ACCESS_KEY_ID: loveable
