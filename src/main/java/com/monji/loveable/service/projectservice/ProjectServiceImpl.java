@@ -18,15 +18,20 @@ import com.monji.loveable.error.exceptions.ResourceNotFoundException;
 import com.monji.loveable.repository.project.ProjectRepository;
 import com.monji.loveable.repository.projectinvite.ProjectInviteRepository;
 import com.monji.loveable.repository.projectmember.ProjectMemberRepository;
+import com.monji.loveable.service.filestorageservice.ProjectFileService;
 import com.monji.loveable.service.refreshtoken.RefreshTokenService;
 import com.monji.loveable.service.userservice.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -43,6 +48,20 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectInviteRepository projectInviteRepository;
     private final RefreshTokenService refreshTokenService;
     private final ApplicationEventPublisher eventPublisher;
+    private final ProjectFileService projectFileService;
+
+    private static final List<String> STARTER_FILES = List.of("package.json", "index.html", "vite.config.ts",
+            "tsconfig.json", "src/main.tsx", "src/App.tsx", "src/index.css");
+
+    private void addStartedFiles(long projectId) {
+        for(String path : STARTER_FILES) {
+            try (var in = new ClassPathResource("starter-template/" + path).getInputStream()) {
+                projectFileService.save(projectId, path, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new UncheckedIOException("Could not load starter file ", e);
+            }
+        }
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -75,6 +94,8 @@ public class ProjectServiceImpl implements ProjectService {
                         .user(user)
                         .role(ProjectRole.OWNER)
                 .build());
+
+        addStartedFiles(project.getId());
 
         return ProjectResponseDto.from(project);
     }
