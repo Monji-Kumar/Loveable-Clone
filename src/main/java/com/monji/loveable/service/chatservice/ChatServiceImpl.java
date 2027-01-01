@@ -11,6 +11,7 @@ import com.monji.loveable.entity.chat.ChatSession;
 import com.monji.loveable.entity.project.ProjectMember;
 import com.monji.loveable.enums.ChatEventType;
 import com.monji.loveable.enums.ChatMessageRole;
+import com.monji.loveable.error.exceptions.DailyLimitExceedException;
 import com.monji.loveable.error.exceptions.ResourceNotFoundException;
 import com.monji.loveable.repository.chat.ChatMessageRepository;
 import com.monji.loveable.repository.chat.ChatSessionRepository;
@@ -20,8 +21,10 @@ import com.monji.loveable.service.filestorageservice.ProjectFileService;
 import com.monji.loveable.service.projectservice.ProjectAccessService;
 import com.monji.loveable.service.userservice.UserService;
 import com.monji.loveable.tools.AiResponseParser;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +32,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +53,9 @@ public class ChatServiceImpl implements ChatService {
     private final AiResponseParser aiResponseParser;
     private final ProjectFileService projectFileService;
     private final ChatEventRepository chatEventRepository;
+
+    @Value("${app.chat.daily-limit:20}")
+    private int dailyLimit;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -121,6 +128,15 @@ public class ChatServiceImpl implements ChatService {
             ChatSession chatSession = requireSession(sessionId);
             Long projectId = chatSession.getProject().getId();
             projectAccessService.requireEditor(chatSession.getProject().getId());
+
+            long usedToday = chatMessageRepository.countByChatSessionUserIdAndRoleAndCreatedAtGreaterThanEqual(chatSession.getUser().getId(),
+                    ChatMessageRole.USER,
+                    Instant.now().truncatedTo(ChronoUnit.DAYS));
+
+            if(usedToday > dailyLimit) {
+                throw new DailyLimitExceedException(dailyLimit);
+            }
+
             chatMessageRepository.saveAndFlush(ChatMessage.builder()
                     .chatSession(chatSession)
                     .content(content)

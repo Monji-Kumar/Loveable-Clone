@@ -2,6 +2,7 @@ package com.monji.loveable.controller;
 
 import com.monji.loveable.dto.chat.MessageRequestDto;
 import com.monji.loveable.dto.chat.SessionRequestDto;
+import com.monji.loveable.error.exceptions.DailyLimitExceedException;
 import com.monji.loveable.service.chatservice.ChatService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -62,6 +63,8 @@ public class ChatController {
                 var message = chatService.send(sessionId, messageRequestDto.content(),
                         token -> chatService.emit(emitter, "token", Map.of("text", token)));
                 chatService.emit(emitter, "done", message);
+            } catch (DailyLimitExceedException e) {
+                chatService.emit(emitter, "error", Map.of("message", e.getMessage()));
             } catch (Exception e) {
                 log.error("Streaming failed", e);
                 chatService.emit(emitter, "error", Map.of("message", "Could not generate a reply"));
